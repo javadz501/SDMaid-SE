@@ -37,6 +37,8 @@ import eu.darken.sdmse.common.progress.updateProgressPrimary
 import eu.darken.sdmse.common.progress.updateProgressSecondary
 import eu.darken.sdmse.common.root.RootManager
 import eu.darken.sdmse.common.root.canUseRootNow
+import eu.darken.sdmse.common.shell.ShellOps
+import eu.darken.sdmse.common.shell.ipc.ShellOpsCmd
 import eu.darken.sdmse.common.user.UserManager2
 import eu.darken.sdmse.main.core.GeneralSettings
 import eu.darken.sdmse.setup.SetupBinding
@@ -67,6 +69,7 @@ class InaccessibleDeleter @Inject constructor(
     private val pkgOps: PkgOps,
     private val inaccessibleCacheProvider: InaccessibleCacheProvider,
     private val rootManager: RootManager,
+    private val shellOps: ShellOps,
     private val settings: AppCleanerSettings,
     private val generalSettings: GeneralSettings,
     @SetupBinding(SetupModule.Type.AUTOMATION) private val automationSetupModule: SetupModule,
@@ -151,8 +154,8 @@ class InaccessibleDeleter @Inject constructor(
         val successTargets = mutableListOf<InstallId>()
         val failedTargets = mutableMapOf<InstallId, Exception>()
         // What each target held before we touched it. The scan-time size is the right baseline for
-        // the ADB backend, which runs first. Targets that survive to the ACS stage are re-based on
-        // the pre-ACS re-query below, so ACS is not credited with what ADB already freed.
+        // the privileged shell/trim backends, which run before ACS. Targets that survive to the ACS
+        // stage are re-based on the pre-ACS re-query below, so ACS is not credited with earlier work.
         val baselines = targets.associate { it.identifier to it.inaccessibleCache!!.totalSize }.toMutableMap()
         val freedBytes = mutableMapOf<InstallId, Long>()
         // Already empty before any backend ran: a success with nothing to measure. Excluded from
@@ -163,10 +166,16 @@ class InaccessibleDeleter @Inject constructor(
         // attempted for it, so it must not be able to report a failure either.
         val limitedIds = targets.filter { it.isExclusionLimited }.map { it.identifier }.toSet()
 
+        val shellCleared = clearCachesWithShell(targets)
+        successTargets.addAll(shellCleared)
+
         if (willTrim) {
-            val adbResult = trimCachesWithAdb(targets)
-            successTargets.addAll(adbResult.succesful)
-            failedTargets.putAll(adbResult.failed.filterKeys { it !in limitedIds })
+            val remainingAfterShell = targets.filterNot { it.identifier in successTargets }
+            if (remainingAfterShell.isNotEmpty()) {
+                val adbResult = trimCachesWithAdb(remainingAfterShell)
+                successTargets.addAll(adbResult.succesful)
+                failedTargets.putAll(adbResult.failed.filterKeys { it !in limitedIds })
+            }
         }
 
         val remainingTargets = targets
@@ -532,6 +541,71 @@ class InaccessibleDeleter @Inject constructor(
 
         // Small delay to allow apps to fully stop
         delay(500)
+    }
+
+    /**
+     * Uses PackageManager's cache-only deletion API through the Shizuku shell. This is the same
+     * operation Android Settings performs for "Clear cache", unlike trimCaches(), which only
+     * reclaims enough space to satisfy a storage target.
+     *
+     * Older Android versions may silently interpret an unknown --cache-only flag as a normal
+     * data-clear command. Never execute it unless the device's own pm help explicitly advertises
+     * the complete cache-only syntax.
+     */
+    private suspend fun clearCachesWithShell(targets: Collection<AppJunk>): Set<InstallId> {
+        if (targets.isEmpty() || !adbManager.canUseAdbNow()) return emptySet()
+
+        val helpResult = try {
+            shellOps.execute(ShellOpsCmd("pm help"), ShellOps.Mode.ADB)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            currentCoroutineContext().ensureActive()
+            log(TAG, WARN) { "Unable to query PackageManager shell capabilities: ${e.asLog()}" }
+            return emptySet()
+        }
+
+        val helpText = (helpResult.output + helpResult.errors).joinToString("\n")
+        if (!helpResult.isSuccess || !CacheOnlyShellCommand.isSupported(helpText)) {
+            log(TAG, INFO) { "pm clear --cache-only is not advertised; retaining trim/Accessibility fallback" }
+            return emptySet()
+        }
+
+        log(TAG, INFO) { "Using pm clear --cache-only for ${targets.size} app caches" }
+        updateProgressPrimary(eu.darken.sdmse.appcleaner.R.string.appcleaner_progress_shizuku_deleting_caches)
+        updateProgressSecondary(eu.darken.sdmse.common.R.string.general_progress_loading_app_data)
+        updateProgressCount(Progress.Count.Percent(targets.size))
+
+        val successful = mutableSetOf<InstallId>()
+        targets.forEach { junk ->
+            try {
+                val command = CacheOnlyShellCommand.buildCommand(
+                    userId = junk.identifier.userHandle.handleId,
+                    packageName = junk.identifier.pkgId.name,
+                )
+                if (command == null) {
+                    log(TAG, WARN) { "Refusing invalid cache-clear command for ${junk.identifier}" }
+                } else {
+                    val result = shellOps.execute(ShellOpsCmd(command), ShellOps.Mode.ADB)
+                    if (CacheOnlyShellCommand.isSuccessful(result.exitCode, result.output)) {
+                        log(TAG, INFO) { "PackageManager cleared cache for ${junk.identifier}" }
+                        successful.add(junk.identifier)
+                    } else {
+                        log(TAG, WARN) {
+                            "PackageManager cache-only clear failed for ${junk.identifier}: " +
+                                "exit=${result.exitCode}, stdout=${result.output}, stderr=${result.errors}"
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                currentCoroutineContext().ensureActive()
+                log(TAG, WARN) { "PackageManager cache-only clear threw for ${junk.identifier}: ${e.asLog()}" }
+            } finally {
+                increaseProgress()
+            }
+        }
+
+        return successful
     }
 
     private suspend fun trimCachesWithAdb(targets: Collection<AppJunk>): InaccDelResult {

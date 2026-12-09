@@ -77,12 +77,12 @@ jobs:
       - name: Validate release signing secrets
         if: "!(github.event_name == 'workflow_dispatch' && inputs.dry_run)"
         env:
-          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for name in SIGNING_KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Missing required release signing secret: $name"
               exit 1
@@ -190,6 +190,10 @@ jobs:
           fi
 
 
+      - name: Remove temporary FOSS signing material
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/keystore/keystore.jks"
+
   release-gplay:
     name: Create Google Play release
     needs: validate-tag
@@ -199,6 +203,21 @@ jobs:
     env:
       BUNDLE_GEMFILE: ${{ github.workspace }}/fastlane/Gemfile
     steps:
+      - name: Validate Google Play release secrets
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GPLAY_SERVICE_ACCOUNT_KEY_JSON_BASE64: ${{ secrets.GPLAY_SERVICE_ACCOUNT_KEY_JSON_BASE64 }}
+        run: |
+          for name in SIGNING_KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD GPLAY_SERVICE_ACCOUNT_KEY_JSON_BASE64; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required Google Play release secret: $name"
+              exit 1
+            fi
+          done
+
       - name: Decode Keystore
         env:
           ENCODED_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -206,8 +225,9 @@ jobs:
           TMP_KEYSTORE_DIR_PATH="${RUNNER_TEMP}"/keystore
           mkdir -p "${TMP_KEYSTORE_DIR_PATH}"
           TMP_KEYSTORE_FILE_PATH="${TMP_KEYSTORE_DIR_PATH}"/keystore.jks
-          echo $ENCODED_KEYSTORE | base64 -di > "${TMP_KEYSTORE_FILE_PATH}"
-          echo "STORE_PATH=$(echo $TMP_KEYSTORE_FILE_PATH)" >> $GITHUB_ENV
+          printf '%s' "$ENCODED_KEYSTORE" | base64 -di > "$TMP_KEYSTORE_FILE_PATH"
+          test -s "$TMP_KEYSTORE_FILE_PATH"
+          echo "STORE_PATH=$TMP_KEYSTORE_FILE_PATH" >> "$GITHUB_ENV"
 
       - name: Decode Google Play service account key
         env:
@@ -216,8 +236,9 @@ jobs:
           TMP_SERVICEKEY_DIR="${RUNNER_TEMP}"/gplaykey
           mkdir -p "${TMP_SERVICEKEY_DIR}"
           TMP_SERVICEKEY_FILE_PATH="${TMP_SERVICEKEY_DIR}"/service_account.json
-          echo $ENCODED_SERVICE_KEY | base64 -di > "${TMP_SERVICEKEY_FILE_PATH}"
-          echo "SUPPLY_JSON_KEY=$(echo $TMP_SERVICEKEY_FILE_PATH)" >> $GITHUB_ENV
+          printf '%s' "$ENCODED_SERVICE_KEY" | base64 -di > "$TMP_SERVICEKEY_FILE_PATH"
+          test -s "$TMP_SERVICEKEY_FILE_PATH"
+          echo "SUPPLY_JSON_KEY=$TMP_SERVICEKEY_FILE_PATH" >> "$GITHUB_ENV"
 
       - name: Checkout source code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #v6.0.2
@@ -253,3 +274,9 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Remove temporary Google Play signing material
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/keystore/keystore.jks"
+          rm -f "${RUNNER_TEMP}/gplaykey/service_account.json"

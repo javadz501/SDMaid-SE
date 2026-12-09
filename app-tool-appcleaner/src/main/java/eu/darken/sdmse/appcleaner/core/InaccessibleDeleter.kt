@@ -572,7 +572,7 @@ class InaccessibleDeleter @Inject constructor(
 
         log(TAG, INFO) { "Using pm clear --cache-only for ${targets.size} app caches" }
         updateProgressPrimary(eu.darken.sdmse.appcleaner.R.string.appcleaner_progress_shizuku_deleting_caches)
-        updateProgressSecondary(eu.darken.sdmse.common.R.string.general_progress_loading_app_data)
+        updateProgressSecondary(CaString.EMPTY)
         updateProgressCount(Progress.Count.Percent(targets.size))
 
         val successful = mutableSetOf<InstallId>()

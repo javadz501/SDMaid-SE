@@ -43,20 +43,36 @@ android {
     }
 
     signingConfigs {
-        val hasEnvCredentials = System.getenv("STORE_PATH")?.let { File(it).exists() } == true
-        create("releaseFoss") {
-            if (hasEnvCredentials || signingBasePath.exists()) {
-                setupCredentials(File(signingBasePath, "signing-foss.properties"))
-            } else {
-                initWith(signingConfigs["debug"])
+        val releaseBuildRequested = gradle.startParameter.taskNames.any { taskName ->
+            val task = taskName.lowercase()
+            task.contains("release") || task.contains("beta") ||
+                task == "assemble" || task.endsWith(":assemble") ||
+                task == "bundle" || task.endsWith(":bundle")
+        }
+        val hasEnvCredentials = System.getenv("STORE_PATH")?.let { File(it).isFile } == true
+
+        fun SigningConfig.requireReleaseCredentials(label: String) {
+            val complete = storeFile?.isFile == true &&
+                !storePassword.isNullOrBlank() &&
+                !keyAlias.isNullOrBlank() &&
+                !keyPassword.isNullOrBlank()
+            if (releaseBuildRequested && !complete) {
+                throw GradleException(
+                    "Missing release signing credentials for $label. Configure the documented signing secrets before building a release."
+                )
             }
+            if (!complete) initWith(signingConfigs["debug"])
+        }
+
+        create("releaseFoss") {
+            val props = File(signingBasePath, "signing-foss.properties")
+            if (hasEnvCredentials || props.canRead()) setupCredentials(props)
+            requireReleaseCredentials("FOSS")
         }
         create("releaseGplay") {
-            if (hasEnvCredentials || signingBasePath.exists()) {
-                setupCredentials(File(signingBasePath, "signing-gplay-upload.properties"))
-            } else {
-                initWith(signingConfigs["debug"])
-            }
+            val props = File(signingBasePath, "signing-gplay-upload.properties")
+            if (hasEnvCredentials || props.canRead()) setupCredentials(props)
+            requireReleaseCredentials("GPlay upload")
         }
     }
 

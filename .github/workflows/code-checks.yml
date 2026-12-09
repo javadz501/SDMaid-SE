@@ -72,15 +72,6 @@ jobs:
       - name: Test modules
         run: ./gradlew ${{ matrix.flavor }}${{ matrix.variant }}UnitTest
 
-      - name: Upload test results
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f #v7.0.0
-        if: always()
-        with:
-          name: test-results-${{ matrix.flavor }}-${{ matrix.variant }}
-          path: |
-            **/build/test-results/**/*.xml
-            **/build/reports/tests/**/*
-          retention-days: 1
 
   test-library-modules:
     name: Library unit tests
@@ -101,15 +92,6 @@ jobs:
       - name: Test library modules
         run: ./gradlew ${{ matrix.task }}
 
-      - name: Upload test results
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f #v7.0.0
-        if: always()
-        with:
-          name: test-results-${{ matrix.task }}
-          path: |
-            **/build/test-results/**/*.xml
-            **/build/reports/tests/**/*
-          retention-days: 1
 
   check-fastlane-metadata:
     name: Fastlane metadata

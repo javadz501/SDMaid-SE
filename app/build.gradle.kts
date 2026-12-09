@@ -21,6 +21,7 @@ android {
 
     defaultConfig {
         namespace = projectConfig.packageName
+        applicationId = projectConfig.applicationId
 
         minSdk = projectConfig.minSdk
         if (projectConfig.targetSdkPreview != null) {
@@ -35,7 +36,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
 
-        buildConfigField("String", "PACKAGENAME", "\"${projectConfig.packageName}\"")
+        buildConfigField("String", "PACKAGENAME", "\"${projectConfig.applicationId}\"")
         buildConfigField("String", "GITSHA", "\"${commitHashProvider.get()}\"")
         buildConfigField("String", "VERSION_CODE", "\"${projectConfig.version.code}\"")
         buildConfigField("String", "VERSION_NAME", "\"${projectConfig.version.name}\"")
@@ -56,6 +57,15 @@ android {
             } else {
                 initWith(signingConfigs["debug"])
             }
+        }
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = false
         }
     }
 
@@ -158,28 +168,24 @@ android {
 androidComponents {
     onVariants { variant ->
         val buildType = variant.buildType ?: return@onVariants
-        if (buildType != "release" && buildType != "beta") return@onVariants
-
         val formattedVariantName = variant.name
             .replace(Regex("([a-z])([A-Z])"), "$1-$2")
             .uppercase()
         val isGplay = variant.flavorName == "gplay"
-        // The gplay variant APK carries the upload key, not the Play app signing key; mark it
-        // so it can't be confused with the installable re-signed APK produced below.
         val suffix = if (isGplay) "-UPLOAD" else ""
+        val apkNamePrefix = "${projectConfig.applicationId}-v${projectConfig.version.name}-${projectConfig.version.code}-$formattedVariantName-"
 
-        val apkFileName = "${projectConfig.packageName}" +
-            "-v${projectConfig.version.name}-${projectConfig.version.code}" +
-            "-$formattedVariantName$suffix.apk"
-        variant.outputs.single().outputFileName.set(apkFileName)
+        variant.outputs.forEach { output ->
+            val abi = output.filters.singleOrNull { it.filterType.name == "ABI" }?.identifier
+                ?: error("Missing ABI split filter for ${variant.name}: ${output.filters}")
+            output.outputFileName.set("$apkNamePrefix$abi$suffix.apk")
+        }
 
-        // The gplay variant is signed with the upload key so the AAB passes Play's upload check.
-        // For a directly installable Play-signed APK, re-sign the assembled APK with the app
-        // signing key. Local-only: without signing-gplay.properties (e.g. CI) the task no-ops.
-        if (isGplay) {
+        // Re-sign GPlay split APKs with the Play app-signing key when local credentials exist.
+        if (isGplay && (buildType == "release" || buildType == "beta")) {
             tasks.register<SignGplayApkTask>("signGplay${buildType.replaceFirstChar { it.uppercase() }}Apk") {
                 apkDir.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK))
-                apkName.set(apkFileName)
+                apkNamePrefix.set(apkNamePrefix)
                 signingProps.from(File(signingBasePath, "signing-gplay.properties"))
                 sdkDir.set(sdkComponents.sdkDirectory)
                 outputDir.set(layout.buildDirectory.dir("outputs/apk_gplay_signed/$buildType"))

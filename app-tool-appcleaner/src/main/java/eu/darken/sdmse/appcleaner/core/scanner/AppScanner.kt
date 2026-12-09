@@ -4,6 +4,7 @@ import android.content.Context
 import eu.darken.sdmse.appcleaner.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import eu.darken.sdmse.appcleaner.core.AppCleanerSettings
+import eu.darken.sdmse.appcleaner.core.CacheOnlyFilterPolicy
 import eu.darken.sdmse.appcleaner.core.AppJunk
 import eu.darken.sdmse.appcleaner.core.limitToTrimBlastRadius
 import eu.darken.sdmse.appcleaner.core.pruneOrphanedExclusionLimited
@@ -107,7 +108,7 @@ class AppScanner @Inject constructor(
 
     suspend fun initialize() {
         log(TAG, VERBOSE) { "initialize()" }
-        enabledFilters = filterFactories
+        enabledFilters = CacheOnlyFilterPolicy.filter(filterFactories)
             .filter { it.isEnabled() }
             .map { it.create() }
             .onEach { it.initialize() }

@@ -258,7 +258,7 @@ class AppCleaner @Inject constructor(
         updateProgressSecondary(CaString.EMPTY)
         updateProgressCount(Progress.Count.Indeterminate())
 
-        val filters = filterFactories
+        val filters = CacheOnlyFilterPolicy.filter(filterFactories)
             .map { it.create() }
             .onEach { it.initialize() }
 

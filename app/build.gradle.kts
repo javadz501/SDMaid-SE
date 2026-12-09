@@ -33,6 +33,8 @@ android {
         versionCode = projectConfig.version.code.toInt()
         versionName = projectConfig.version.name
 
+        resourceConfigurations += listOf("en", "fa")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
 

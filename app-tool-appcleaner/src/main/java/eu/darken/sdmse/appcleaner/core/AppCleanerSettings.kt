@@ -33,12 +33,12 @@ class AppCleanerSettings @Inject constructor(
     val filterDefaultCachesPublicEnabled = dataStore.createValue("filter.defaultcachespublic.enabled", true)
     val filterDefaultCachesPrivateEnabled = dataStore.createValue("filter.defaultcachesprivate.enabled", true)
     val filterCodeCacheEnabled = dataStore.createValue("filter.codecache.enabled", true)
-    val filterAdvertisementEnabled = dataStore.createValue("filter.advertisement.enabled", true)
+    val filterAdvertisementEnabled = dataStore.createValue("filter.advertisement.enabled", false)
     val filterBugreportingEnabled = dataStore.createValue("filter.bugreporting.enabled", false)
-    val filterAnalyticsEnabled = dataStore.createValue("filter.analytics.enabled", true)
+    val filterAnalyticsEnabled = dataStore.createValue("filter.analytics.enabled", false)
     val filterGameFilesEnabled = dataStore.createValue("filter.gamefiles.enabled", false)
-    val filterHiddenCachesEnabled = dataStore.createValue("filter.hiddencaches.enabled", true)
-    val filterThumbnailsEnabled = dataStore.createValue("filter.thumbnails.enabled", true)
+    val filterHiddenCachesEnabled = dataStore.createValue("filter.hiddencaches.enabled", false)
+    val filterThumbnailsEnabled = dataStore.createValue("filter.thumbnails.enabled", false)
     val filterOfflineCachesEnabled = dataStore.createValue("filter.offlinecache.enabled", false)
     val filterRecycleBinsEnabled = dataStore.createValue("filter.recyclebins.enabled", false)
     val filterShortcutServiceEnabled = dataStore.createValue("filter.shortcutservice.enabled", false)
@@ -59,7 +59,7 @@ class AppCleanerSettings @Inject constructor(
     val minCacheSizeBytes = dataStore.createValue<Long>("skip.mincachesize.bytes", MIN_CACHE_SIZE_DEFAULT)
 
     companion object {
-        const val MIN_CACHE_SIZE_DEFAULT = 48 * 1024L
+        const val MIN_CACHE_SIZE_DEFAULT = 0L
         const val MIN_CACHE_AGE_DEFAULT = 0L
         internal val TAG = logTag("AppCleaner", "Settings")
     }

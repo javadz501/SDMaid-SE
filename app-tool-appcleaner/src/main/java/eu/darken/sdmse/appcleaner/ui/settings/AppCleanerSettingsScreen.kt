@@ -262,24 +262,6 @@ internal fun AppCleanerSettingsScreen(
                     gate = if (state.isRunningAppsDetectionAvailable) null else SettingGate.SetupRequired,
                 )
             }
-            item {
-                SettingsPreferenceItem(
-                    icon = Icons.AutoMirrored.TwoTone.InsertDriveFile,
-                    title = stringResource(R.string.appcleaner_include_minimumsize_label),
-                    subtitle = stringResource(R.string.appcleaner_include_minimumsize_summary),
-                    value = Formatter.formatShortFileSize(context, state.minCacheSizeBytes),
-                    onClick = { showSizeDialog = true },
-                )
-            }
-            item {
-                SettingsPreferenceItem(
-                    icon = Icons.TwoTone.History,
-                    title = stringResource(R.string.appcleaner_include_minimumage_label),
-                    subtitle = stringResource(R.string.appcleaner_include_minimumage_summary),
-                    value = formatAge(context, Duration.ofMillis(state.minCacheAgeMs)),
-                    onClick = { showAgeDialog = true },
-                )
-            }
             if (state.isAcsRequired) {
                 item {
                     SettingsBadgedSwitchItem(

@@ -456,7 +456,7 @@ class AppScanner @Inject constructor(
         updateProgressSecondary(CaString.EMPTY)
         updateProgressCount(Progress.Count.Percent(searchPathsOfInterest.size))
 
-        val minCacheAgeMs = settings.minCacheAgeMs.value()
+        val minCacheAgeMs = 0L
         val cutOffAge = Instant.now().minusMillis(minCacheAgeMs)
         log(TAG) { "minCacheAgeMs=$minCacheAgeMs -> Cut off after $cutOffAge" }
 

@@ -51,7 +51,7 @@ class PostProcessorModule @Inject constructor(
     suspend fun postProcess(apps: Collection<AppJunk>): Collection<AppJunk> {
         log(TAG) { "postProcess(${apps.size})" }
 
-        val minCacheSize = settings.minCacheSizeBytes.value()
+        val minCacheSize = 0L
         log(TAG, INFO) { "Minimum cache size is $minCacheSize" }
 
         val useAdb = adbManager.canUseAdbNow()

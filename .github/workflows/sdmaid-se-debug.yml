@@ -1,8 +1,8 @@
-name: SD Maid SE Debug Build
+name: Only Cache Fork Build
 
 on:
   push:
-    branches: [ SDMaid-SE ]
+    branches: [ Only-Cache-Fork ]
     paths:
       - 'app/**'
       - 'app-common-*/**'
@@ -20,7 +20,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sdmaid-se-debug-${{ github.ref }}
+  group: only-cache-fork-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -123,6 +123,6 @@ jobs:
           gh release create "${TAG}" "${apks[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "SD Maid SE ${VERSION} - Debug Test Build" \
+            --title "Only Cache Fork ${VERSION} - Debug Test Build" \
             --notes "Debug-signed test build for validation. Not a production release. Contains four ABI-specific APKs: armeabi-v7a, arm64-v8a, x86, and x86_64." \
             --prerelease

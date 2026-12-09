@@ -3,6 +3,17 @@ name: SD Maid SE Debug Build
 on:
   push:
     branches: [ SDMaid-SE ]
+    paths:
+      - 'app/**'
+      - 'app-common-*/**'
+      - 'app-tool-*/**'
+      - 'buildSrc/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'version.properties'
+      - 'VERSION'
   workflow_dispatch:
 
 permissions:

@@ -165,7 +165,7 @@ jobs:
           echo "Upgrade test starts from $tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/previous-release"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*-FOSS-RELEASE.apk' \
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*-FOSS-RELEASE-x86_64.apk' \
             --output "$RUNNER_TEMP/previous-release/foss.apk"
 
       # gplay is only published through Play, so its previous release is rebuilt from the tag.
@@ -187,7 +187,7 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleGplayBeta
           mkdir -p "$RUNNER_TEMP/previous-gplay"
-          cp app/build/outputs/apk/gplay/beta/*.apk "$RUNNER_TEMP/previous-gplay/gplay.apk"
+          cp app/build/outputs/apk/gplay/beta/*-x86_64-UPLOAD.apk "$RUNNER_TEMP/previous-gplay/gplay.apk"
 
       # Saved right away rather than at job end, so a failing upgrade test doesn't rebuild the tag on every run.
       - name: Save the previous gplay build
@@ -229,7 +229,7 @@ jobs:
           # until gplay has run too. Error dialogs are hidden as in the other jobs.
           script: |
             ANDROID_SERIAL=emulator-5554 adb shell settings put global hide_error_dialogs 1
-            ANDROID_SERIAL=emulator-5554 tools/e2e/upgrade-test.sh "$RUNNER_TEMP/previous-release/foss.apk" app/build/outputs/apk/foss/beta/*.apk app-e2e/build/outputs/apk/foss/beta/app-e2e-foss-beta.apk app-e2e/build/outputs/upgrade-test/foss || touch "$RUNNER_TEMP/upgrade-failed"
-            ANDROID_SERIAL=emulator-5554 tools/e2e/upgrade-test.sh "$RUNNER_TEMP/previous-gplay/gplay.apk" app/build/outputs/apk/gplay/beta/*.apk app-e2e/build/outputs/apk/gplay/beta/app-e2e-gplay-beta.apk app-e2e/build/outputs/upgrade-test/gplay || touch "$RUNNER_TEMP/upgrade-failed"
+            ANDROID_SERIAL=emulator-5554 tools/e2e/upgrade-test.sh "$RUNNER_TEMP/previous-release/foss.apk" app/build/outputs/apk/foss/beta/*-x86_64.apk app-e2e/build/outputs/apk/foss/beta/app-e2e-foss-beta.apk app-e2e/build/outputs/upgrade-test/foss || touch "$RUNNER_TEMP/upgrade-failed"
+            ANDROID_SERIAL=emulator-5554 tools/e2e/upgrade-test.sh "$RUNNER_TEMP/previous-gplay/gplay.apk" app/build/outputs/apk/gplay/beta/*-x86_64-UPLOAD.apk app-e2e/build/outputs/apk/gplay/beta/app-e2e-gplay-beta.apk app-e2e/build/outputs/upgrade-test/gplay || touch "$RUNNER_TEMP/upgrade-failed"
             test ! -e "$RUNNER_TEMP/upgrade-failed"
 

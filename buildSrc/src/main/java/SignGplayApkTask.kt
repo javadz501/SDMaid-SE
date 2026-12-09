@@ -32,11 +32,11 @@ abstract class SignGplayApkTask @Inject constructor(
     abstract val apkDir: DirectoryProperty
 
     /**
-     * Name of the upload-key APK inside [apkDir]. Set from the same expression that names the
-     * variant output, so a stale APK left in that directory by an earlier build is never picked up.
+     * Prefix shared by the four upload-key ABI APKs. It includes the effective app ID and version,
+     * so stale outputs from earlier builds are never picked up.
      */
     @get:Input
-    abstract val apkName: Property<String>
+    abstract val apkNamePrefix: Property<String>
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
@@ -78,26 +78,33 @@ abstract class SignGplayApkTask @Inject constructor(
 
         val apksigner = findApksigner()
 
-        val apk = File(apkDir.get().asFile, apkName.get())
-        require(apk.exists()) { "APK not found: $apk" }
-
-        val outFile = File(outDir, apk.name.replace("-UPLOAD", ""))
-        execOps.exec {
-            commandLine(
-                apksigner.absolutePath, "sign",
-                "--ks", storeFile.absolutePath,
-                "--ks-key-alias", keyAlias,
-                "--ks-pass", "env:SDMSE_SIGN_KS_PASS",
-                "--key-pass", "env:SDMSE_SIGN_KEY_PASS",
-                "--v4-signing-enabled", "false",
-                "--out", outFile.absolutePath,
-                apk.absolutePath,
-            )
-            environment("SDMSE_SIGN_KS_PASS", storePassword)
-            environment("SDMSE_SIGN_KEY_PASS", keyPassword)
+        val apks = apkDir.get().asFile.listFiles()
+            .orEmpty()
+            .filter { it.name.startsWith(apkNamePrefix.get()) && it.name.endsWith("-UPLOAD.apk") }
+            .sortedBy { it.name }
+        require(apks.size == 4) {
+            "Expected exactly four ABI upload APKs with prefix ${apkNamePrefix.get()}, found ${apks.size}: ${apks.map { it.name }}"
         }
-        execOps.exec { commandLine(apksigner.absolutePath, "verify", outFile.absolutePath) }
-        logger.lifecycle("Signed with Google Play key: $outFile")
+
+        apks.forEach { apk ->
+            val outFile = File(outDir, apk.name.replace("-UPLOAD", ""))
+            execOps.exec {
+                commandLine(
+                    apksigner.absolutePath, "sign",
+                    "--ks", storeFile.absolutePath,
+                    "--ks-key-alias", keyAlias,
+                    "--ks-pass", "env:SDMSE_SIGN_KS_PASS",
+                    "--key-pass", "env:SDMSE_SIGN_KEY_PASS",
+                    "--v4-signing-enabled", "false",
+                    "--out", outFile.absolutePath,
+                    apk.absolutePath,
+                )
+                environment("SDMSE_SIGN_KS_PASS", storePassword)
+                environment("SDMSE_SIGN_KEY_PASS", keyPassword)
+            }
+            execOps.exec { commandLine(apksigner.absolutePath, "verify", "--verbose", "--print-certs", outFile.absolutePath) }
+            logger.lifecycle("Signed with Google Play key: $outFile")
+        }
     }
 
     private fun findApksigner(): File {

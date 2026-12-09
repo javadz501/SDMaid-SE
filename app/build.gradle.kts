@@ -51,28 +51,29 @@ android {
         }
         val hasEnvCredentials = System.getenv("STORE_PATH")?.let { File(it).isFile } == true
 
-        fun SigningConfig.requireReleaseCredentials(label: String) {
+        create("releaseFoss") {
+            val props = File(signingBasePath, "signing-foss.properties")
+            if (hasEnvCredentials || props.canRead()) setupCredentials(props)
             val complete = storeFile?.isFile == true &&
                 !storePassword.isNullOrBlank() &&
                 !keyAlias.isNullOrBlank() &&
                 !keyPassword.isNullOrBlank()
             if (releaseBuildRequested && !complete) {
-                throw GradleException(
-                    "Missing release signing credentials for $label. Configure the documented signing secrets before building a release."
-                )
+                throw GradleException("Missing release signing credentials for FOSS.")
             }
             if (!complete) initWith(signingConfigs["debug"])
-        }
-
-        create("releaseFoss") {
-            val props = File(signingBasePath, "signing-foss.properties")
-            if (hasEnvCredentials || props.canRead()) setupCredentials(props)
-            requireReleaseCredentials("FOSS")
         }
         create("releaseGplay") {
             val props = File(signingBasePath, "signing-gplay-upload.properties")
             if (hasEnvCredentials || props.canRead()) setupCredentials(props)
-            requireReleaseCredentials("GPlay upload")
+            val complete = storeFile?.isFile == true &&
+                !storePassword.isNullOrBlank() &&
+                !keyAlias.isNullOrBlank() &&
+                !keyPassword.isNullOrBlank()
+            if (releaseBuildRequested && !complete) {
+                throw GradleException("Missing release signing credentials for GPlay upload.")
+            }
+            if (!complete) initWith(signingConfigs["debug"])
         }
     }
 

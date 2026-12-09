@@ -21,6 +21,8 @@ import eu.darken.sdmse.common.pkgs.features.InstallId
 import eu.darken.sdmse.common.pkgs.features.Installed
 import eu.darken.sdmse.common.pkgs.pkgops.PkgOps
 import eu.darken.sdmse.common.root.RootManager
+import eu.darken.sdmse.common.shell.ShellOps
+import eu.darken.sdmse.common.shell.ipc.ShellOpsResult
 import eu.darken.sdmse.common.user.UserHandle2
 import eu.darken.sdmse.common.user.UserManager2
 import eu.darken.sdmse.common.user.UserProfile2
@@ -70,6 +72,7 @@ class InaccessibleDeleterTest : BaseTest() {
     @MockK lateinit var pkgOps: PkgOps
     @MockK lateinit var inaccessibleCacheProvider: InaccessibleCacheProvider
     @MockK lateinit var rootManager: RootManager
+    @MockK lateinit var shellOps: ShellOps
     @MockK lateinit var settings: AppCleanerSettings
     @MockK lateinit var generalSettings: GeneralSettings
     @MockK(name = "automation") lateinit var automationSetupModule: SetupModule
@@ -93,6 +96,7 @@ class InaccessibleDeleterTest : BaseTest() {
 
         coEvery { userManager.currentUser() } returns testUser
         every { adbManager.useAdb } returns flowOf(false)
+        coEvery { shellOps.execute(any(), any()) } returns ShellOpsResult(1, emptyList(), emptyList())
         // Default: no package is flagged as having no settings. Individual tests override as needed.
         coEvery { noSettingsDetector.getUnreachableReason(any()) } returns null
         // Default: no package owns an accessibility service, shortcut or the current keyboard.
@@ -108,6 +112,7 @@ class InaccessibleDeleterTest : BaseTest() {
             pkgOps = pkgOps,
             inaccessibleCacheProvider = inaccessibleCacheProvider,
             rootManager = rootManager,
+            shellOps = shellOps,
             settings = settings,
             generalSettings = generalSettings,
             automationSetupModule = automationSetupModule,

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import eu.darken.sdmse.common.compose.FocusHighlightOverlay
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -37,6 +38,7 @@ fun SdmSeTheme(state: ThemeState = ThemeState(), content: @Composable () -> Unit
     }
 
     val context = LocalContext.current
+    val isPersianLocale = LocalConfiguration.current.locales[0]?.language == "fa"
 
     @SuppressLint("NewApi")
     val colors = remember(state, darkTheme, dynamicColors) {
@@ -48,7 +50,10 @@ fun SdmSeTheme(state: ThemeState = ThemeState(), content: @Composable () -> Unit
         }
     }
 
-    MaterialTheme(colorScheme = colors, typography = SdmSeTypography) {
+    MaterialTheme(
+        colorScheme = colors,
+        typography = if (isPersianLocale) SdmSePersianTypography else SdmSeTypography,
+    ) {
         // Theme-level so every screen (activities, fragment ComposeViews, dialogs) gets the
         // D-pad/keyboard focus ring without per-screen wiring. An Indication override wouldn't
         // work here: M3 components pass ripple() explicitly and ignore LocalIndication.

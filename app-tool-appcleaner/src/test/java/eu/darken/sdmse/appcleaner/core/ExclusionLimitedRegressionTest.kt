@@ -27,6 +27,7 @@ import eu.darken.sdmse.common.progress.Progress
 import eu.darken.sdmse.common.root.RootManager
 import eu.darken.sdmse.common.sharedresource.SharedResource
 import eu.darken.sdmse.common.shell.ShellOps
+import eu.darken.sdmse.common.shell.ipc.ShellOpsResult
 import eu.darken.sdmse.common.upgrade.UpgradeRepo
 import eu.darken.sdmse.common.user.UserHandle2
 import eu.darken.sdmse.common.user.UserManager2
@@ -241,6 +242,9 @@ class ExclusionLimitedRegressionTest : BaseTest() {
             userManager = userManager,
             automationManager = mockk<AutomationSubmitter>(relaxed = true),
             adbManager = adbManager,
+            shellOps = mockk<ShellOps>().apply {
+                coEvery { execute(any(), any()) } returns ShellOpsResult(1, emptyList(), emptyList())
+            },
             pkgOps = pkgOps,
             inaccessibleCacheProvider = cacheProvider,
             rootManager = mockk<RootManager>(relaxed = true),

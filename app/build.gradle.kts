@@ -173,19 +173,19 @@ androidComponents {
             .uppercase()
         val isGplay = variant.flavorName == "gplay"
         val suffix = if (isGplay) "-UPLOAD" else ""
-        val apkNamePrefix = "${projectConfig.applicationId}-v${projectConfig.version.name}-${projectConfig.version.code}-$formattedVariantName-"
+        val apkPrefix = "${projectConfig.applicationId}-v${projectConfig.version.name}-${projectConfig.version.code}-$formattedVariantName-"
 
         variant.outputs.forEach { output ->
             val abi = output.filters.singleOrNull { it.filterType.name == "ABI" }?.identifier
                 ?: error("Missing ABI split filter for ${variant.name}: ${output.filters}")
-            output.outputFileName.set("$apkNamePrefix$abi$suffix.apk")
+            output.outputFileName.set("$apkPrefix$abi$suffix.apk")
         }
 
         // Re-sign GPlay split APKs with the Play app-signing key when local credentials exist.
         if (isGplay && (buildType == "release" || buildType == "beta")) {
             tasks.register<SignGplayApkTask>("signGplay${buildType.replaceFirstChar { it.uppercase() }}Apk") {
                 apkDir.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK))
-                apkNamePrefix.set(apkNamePrefix)
+                apkNamePrefix.set(apkPrefix)
                 signingProps.from(File(signingBasePath, "signing-gplay.properties"))
                 sdkDir.set(sdkComponents.sdkDirectory)
                 outputDir.set(layout.buildDirectory.dir("outputs/apk_gplay_signed/$buildType"))

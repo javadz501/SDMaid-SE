@@ -6,6 +6,7 @@ import java.util.Properties
 
 open class ProjectConfig {
     val packageName = "eu.darken.sdmse"
+    val applicationId = "$packageName.fork"
     val minSdk = 26
 
     val compileSdk = 36
@@ -16,7 +17,7 @@ open class ProjectConfig {
     lateinit var version: Version
 
     override fun toString(): String {
-        return "ProjectConfig($packageName, min=$minSdk, compile=$compileSdk, target=$targetSdk, version=$version)"
+        return "ProjectConfig(namespace=$packageName, applicationId=$applicationId, min=$minSdk, compile=$compileSdk, target=$targetSdk, version=$version)"
     }
 
     fun init(project: Project) {

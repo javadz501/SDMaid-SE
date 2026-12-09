@@ -110,7 +110,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(awk 'NR == 1 { print $1 }' VERSION)"
-          TAG="test-v${VERSION}"
+          TAG="only-cache-v${VERSION}"
 
           if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
             echo "::error::Tag ${TAG} already exists. Increment the project version before another build."

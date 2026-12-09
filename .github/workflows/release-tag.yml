@@ -125,7 +125,7 @@ jobs:
           name: ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: app/build/outputs/apk/foss/beta/eu.darken.sdmse-*.apk
+          files: app/build/outputs/apk/foss/beta/eu.darken.sdmse.fork-*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -139,7 +139,7 @@ jobs:
           name: ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: app/build/outputs/apk/foss/release/eu.darken.sdmse-*.apk
+          files: app/build/outputs/apk/foss/release/eu.darken.sdmse.fork-*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

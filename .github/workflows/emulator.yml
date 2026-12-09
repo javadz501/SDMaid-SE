@@ -66,17 +66,6 @@ jobs:
             ANDROID_SERIAL=emulator-5554 adb shell settings put global hide_error_dialogs 1
             ANDROID_SERIAL=emulator-5554 ./gradlew --continue :app-common-io:connectedDebugAndroidTest :app:connectedFossDebugAndroidTest
 
-      - name: Upload test results
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f #v7.0.0
-        if: always()
-        with:
-          name: test-results-emulator-api-${{ matrix.api }}
-          path: |
-            app-common-io/build/outputs/androidTest-results/connected/debug/
-            app-common-io/build/reports/androidTests/connected/debug/
-            app/build/outputs/androidTest-results/connected/
-            app/build/reports/androidTests/connected/
-          retention-days: 7
 
   minified-tests:
     name: Minified tests (API ${{ matrix.api }})
@@ -143,15 +132,6 @@ jobs:
             ANDROID_SERIAL=emulator-5554 adb shell settings put global hide_error_dialogs 1
             ANDROID_SERIAL=emulator-5554 ./gradlew --continue :app-e2e:connectedFossBetaAndroidTest :app-e2e:connectedGplayBetaAndroidTest
 
-      - name: Upload test results
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f #v7.0.0
-        if: always()
-        with:
-          name: test-results-minified-api-${{ matrix.api }}
-          path: |
-            app-e2e/build/outputs/androidTest-results/connected/
-            app-e2e/build/reports/androidTests/connected/
-          retention-days: 7
 
   upgrade-test:
     name: Upgrade test (API 36)
@@ -253,10 +233,3 @@ jobs:
             ANDROID_SERIAL=emulator-5554 tools/e2e/upgrade-test.sh "$RUNNER_TEMP/previous-gplay/gplay.apk" app/build/outputs/apk/gplay/beta/*.apk app-e2e/build/outputs/apk/gplay/beta/app-e2e-gplay-beta.apk app-e2e/build/outputs/upgrade-test/gplay || touch "$RUNNER_TEMP/upgrade-failed"
             test ! -e "$RUNNER_TEMP/upgrade-failed"
 
-      - name: Upload test results
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f #v7.0.0
-        if: always()
-        with:
-          name: test-results-upgrade-api-36
-          path: app-e2e/build/outputs/upgrade-test/
-          retention-days: 7

@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import eu.darken.sdmse.appcleaner.core.AppCleanerSettings
+import eu.darken.sdmse.appcleaner.core.forensics.filter.DefaultCachesPublicFilter
 import eu.darken.sdmse.appcleaner.core.forensics.ExpendablesFilter
 import eu.darken.sdmse.common.adb.AdbManager
 import eu.darken.sdmse.common.areas.DataArea
@@ -90,16 +91,16 @@ class AppScannerTest : BaseTest() {
         ): ExpendablesFilter.ProcessResult = ExpendablesFilter.ProcessResult(emptyList(), emptyList())
     }
 
-    private fun deletion(lookup: APathLookup<*>) = ExpendablesFilter.Match.Deletion(FakeFilter::class, lookup)
+    private fun deletion(lookup: APathLookup<*>) = ExpendablesFilter.Match.Deletion(DefaultCachesPublicFilter::class, lookup)
 
     private suspend fun scanner(
         filter: FakeFilter,
         minCacheAgeMs: Long = 0L,
     ): AppScanner {
         every { settings.minCacheAgeMs } returns mockDataStoreValue(minCacheAgeMs)
-        val factory = object : ExpendablesFilter.Factory {
-            override suspend fun isEnabled(): Boolean = true
-            override suspend fun create(): ExpendablesFilter = filter
+        val factory = mockk<DefaultCachesPublicFilter.Factory>().apply {
+            coEvery { isEnabled() } returns true
+            coEvery { create() } returns filter
         }
         return AppScanner(
             areaManager = mockk(),
@@ -208,7 +209,7 @@ class AppScannerTest : BaseTest() {
         results[otherInstallId]!!.map { it.path } shouldBe listOf(other.lookedUp)
     }
 
-    @Test fun `items newer than the min cache age are skipped`() = runTest {
+    @Test fun `cache-only scanning ignores the legacy minimum cache age`() = runTest {
         val filter = FakeFilter { deletion(it) }
         val s = scanner(filter, minCacheAgeMs = 24 * 60 * 60 * 1000L)
 
@@ -218,7 +219,7 @@ class AppScannerTest : BaseTest() {
 
         val results = s.readAppDirs(mapOf(areaInfo() to listOf(installId)))
 
-        results[installId]!!.map { it.path } shouldBe listOf(oldItem.lookedUp)
+        results[installId]!!.map { it.path } shouldBe listOf(oldItem.lookedUp, newItem.lookedUp)
     }
 
     @Test fun `items outside the search path are skipped`() = runTest {
@@ -291,9 +292,9 @@ class AppScannerTest : BaseTest() {
             every { this@apply.packageManager } returns packageManager
         }
 
-        val factory = object : ExpendablesFilter.Factory {
-            override suspend fun isEnabled(): Boolean = true
-            override suspend fun create(): ExpendablesFilter = filter
+        val factory = mockk<DefaultCachesPublicFilter.Factory>().apply {
+            coEvery { isEnabled() } returns true
+            coEvery { create() } returns filter
         }
 
         return AppScanner(

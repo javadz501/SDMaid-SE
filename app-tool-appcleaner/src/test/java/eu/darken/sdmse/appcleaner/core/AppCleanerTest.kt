@@ -715,7 +715,7 @@ class AppCleanerTest : BaseTest() {
                 )
             }
         }
-        return mockk<ExpendablesFilter.Factory>().apply {
+        return mockk<DefaultCachesPublicFilter.Factory>().apply {
             coEvery { isEnabled() } returns true
             coEvery { create() } returns filter
         }

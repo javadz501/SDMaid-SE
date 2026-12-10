@@ -97,31 +97,27 @@ class AppCleanerSettingsScreenTest : BaseComposeRobolectricTest() {
     }
 
     @Test
-    fun `tapping the advertisement filter toggles its callback`() {
+    fun `advertisement filter is not exposed in cache-only settings`() {
         var captured: Boolean? = null
         composeRule.setSettingsScreen(
             state = AppCleanerSettingsViewModel.State(filterAdvertisement = true),
             onFilterAdvertisementChanged = { captured = it },
         )
 
-        composeRule.scrollToText("Advertisement data")
-        composeRule.onNodeWithText("Advertisement data").performClick()
-
-        captured shouldBe false
+        composeRule.onAllNodesWithText("Advertisement data").fetchSemanticsNodes().size shouldBe 0
+        captured shouldBe null
     }
 
     @Test
-    fun `tapping the bug reporting filter toggles its callback`() {
+    fun `bug reporting filter is not exposed in cache-only settings`() {
         var captured: Boolean? = null
         composeRule.setSettingsScreen(
             state = AppCleanerSettingsViewModel.State(filterBugreporting = false),
             onFilterBugreportingChanged = { captured = it },
         )
 
-        composeRule.scrollToText("Bug reporting")
-        composeRule.onNodeWithText("Bug reporting").performClick()
-
-        captured shouldBe true
+        composeRule.onAllNodesWithText("Bug reporting").fetchSemanticsNodes().size shouldBe 0
+        captured shouldBe null
     }
 
     @Test
